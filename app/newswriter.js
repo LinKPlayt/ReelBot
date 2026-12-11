@@ -51,6 +51,7 @@ const TRAILING = [
   /^(?:you won'?t believe|it may surprise you)\b/i,
   /^(?:see|find out|learn|discover|read on to see) (?:who|what|how|why|where|which|if)\b/i,
   /^(?:how|why|what|who)\b[^?]*$/i,                 // a fragment that promises the story: "How one investor is preparing."
+  /^in (?:one|a single|\d+|two|three|four|five|six|seven|eight|nine|ten) (?:charts?|graphs?|maps?|pictures?|photos?)\.?$/i,   // "— in one chart": a picture the reel doesn't show
 ];
 const HIDDEN = /\b(?:this|these)\s+(?:[\w'-]+\s+){0,3}?(?:stocks?|cryptocurrenc(?:y|ies)|names?|risks?|reasons?|mistakes?|moves?|tricks?|things?|sectors?|compan(?:y|ies)|charts?|signals?|numbers?|funds?|etfs?|coins?|tokens?|strateg(?:y|ies)|rules?|tips?|analysts?|investors?|gurus?|experts?|ways?|picks?|plays?|trades?|states?|cities|habits?|signs?|investments?|assets?|millionaires?|billionaires?)\b/i;
 const NOT_HIDDEN = /\b(?:this|these)\s+(?:week|month|year|quarter|fall|spring|summer|winter|morning|afternoon|evening|time|season)(?:'s)?\b/i;
@@ -192,6 +193,8 @@ export function spokenStory(item, { maxWords = 30 } = {}) {
     // Labels and leftovers that aren't part of the story: "Watch US Economy: …", "Live news: …", "… contractors (1)",
     // and a bare list of tickers at the end ("… Iran Decision— INTU, ROST.").
     .replace(/^(?:watch|video|live news|live|listen|exclusive|breaking|update)\s*(?:[:|–—-]\s*|\s+(?=[A-Z]))/i, "")
+    // Wire-service slugs in capitals: "VIEW Fed unanimously raises rates", "FACTBOX-What to know…", "UPDATE 2-…".
+    .replace(/^(?:INSTANT VIEW|VIEW|FACTBOX|ANALYSIS|EXPLAINER|WRAPUP(?: \d+)?|UPDATE \d+|RPT|REFILE|CORRECTED|GRAPHIC|POLL|TIMELINE|BREAKINGVIEWS|COLUMN|FOCUS|INSIGHT|EXCLUSIVE)(?:\s*[-:|–—]\s*|\s+)(?=[A-Z"'‘“])/, "")
     .replace(/\s*\((?:\d{1,2}|video|exclusive|updated?)\)\s*$/i, "")
     .replace(/\s*[—–-]\s*(?:[A-Z]{1,5}(?:,\s*|\s+and\s+|\s*$))+\.?$/, "");
   if (/^(?:I|I'm|I've|I'd|My|We|We're|We've|Our)\b/.test(head)) return null;
@@ -224,6 +227,9 @@ export function spokenStory(item, { maxWords = 30 } = {}) {
     // The cut teaser promised more ("Here's why"): the summary's own answer, when it fits in one breath.
     if (promised && fact && words(text) + words(fact) <= maxWords) { text = `${text} ${end(fact)}`; resolved = true; }
   }
+  // Two stories in one long headline ("… Tech Rout Deepens — Trump Slams Fed's 'INSANE' Rate Policy"): the first.
+  const dash = !resolved && words(text) > 20 && text.match(/^(.{40,}?)\s+[—–]\s+\S/);
+  if (dash && words(dash[1]) >= 7) text = end(dash[1]);
   // Too long to say in one breath: its first sentence, or its main clause (never a fragment).
   if (words(text) > maxWords && !resolved) {
     const first = sentencesOf(text)[0], cut = text.match(new RegExp(String.raw`^(.{40,}?)\s(?:as|after|amid|while|even as|despite)\s`, "i"));

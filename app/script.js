@@ -36,11 +36,15 @@ export function speakable(text) {
     const unit = (num === "1" || num === "1.0") && !word ? "dollar" : "dollars";
     return `${num} ${word} ${unit}`.replace("  ", " ");
   });
+  t = t.replace(/§§\s*/g, "sections ").replace(/§\s*/g, "section ");
+  t = t.replace(/\b(\d+)\.0\s?(?=%)/g, "$1");   // "down 3.0%" is said "down 3 percent", not "three point zero"
   t = t.replace(/(\d)\s?%/g, "$1 percent").replace(/(\d)\s?bps\b/g, "$1 basis points");
   // Ranges are said "3 to 6", and "1.5x" is "1.5 times".
   t = t.replace(/(\d(?:[.,]\d+)?)((?: percent| dollars)?)\s?[–-]\s?(?=\$?\d)/g, "$1$2 to ").replace(/(\d)x\b/g, "$1 times");
   t = t.replace(/\b1099s?\b(?= form|s\b| income|$|[.,;])/g, (m) => (m.endsWith("s") ? "ten ninety-nines" : "ten ninety-nine")).replace(/\b529 plan/g, "five twenty-nine plan");
   t = t.replaceAll("S&P", "S and P").replaceAll("&", " and ").replace(/\b401\(?k\)?/gi, "four oh one k").replace(/\b403\(?b\)?/gi, "four oh three b").replace(/\b457\(?b\)?/gi, "four fifty-seven b");
+  // Web addresses: "Blockchain.com" is "Blockchain dot com" (said as one word otherwise: "blockchaing-com").
+  t = t.replace(/\b([A-Za-z][A-Za-z0-9-]*)\.(com|org|net|io|co|ai|app|gov|xyz)\b(?![.\w])/g, (_, name, tld) => `${name} dot ${{ ai: "A.I.", io: "I.O." }[tld] || tld}`);
   t = spellTickers(t);
   t = t.split(/\s+/).map((w) => {
     const core = w.replace(/^[,.!?;:"'()]+|[,.!?;:"'()]+$/g, "");

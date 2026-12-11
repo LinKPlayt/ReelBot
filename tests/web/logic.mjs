@@ -778,5 +778,41 @@ export default async function ({ t, newPage }) {
   t.ok(/buyers get more room/.test(v67b[0]) && /rent is most people's biggest bill/i.test(v67b[1]) && /mortgage rates/.test(v67b[2]) && /^The thread today: gig work\. Employee or contractor\?/.test(v67b[3]),
     "a news video's closing thought fits its stories: a buyers' market, rents, rates, gig work", JSON.stringify(v67b));
   t.ok(v67.meaning && v67.kept, "the main drawing is chosen as before, and a drawing you picked is kept as it is", JSON.stringify(v67));
+  t.section("Logic: news and topic scripts checked against today's output (v68)");
+  const v68 = await page.evaluate(async () => {
+    const N = await import("./app/newswriter.js"), ST = await import("./app/story.js"), H = await import("./app/hook.js"), S = await import("./app/script.js");
+    const story = (title, summary = "") => N.spokenStory({ title, summary, source: "x" })?.text;
+    const sc = { title: "Compound interest", kind: "custom", lines: [{ text: "Compound interest, explained.", kind: "media" }, { text: "The takeaway: Start early: even small amounts have more years to grow.", kind: "media" }, { text: "Follow.", kind: "outro" }] };
+    H.dramatize(sc);
+    const eth = { title: "Ethereum", topicTitle: "Ethereum", kind: "custom", lines: [{ text: "Ethereum, explained.", kind: "media" }, { text: "Ethereum is a decentralized blockchain with smart contracts.", kind: "media", role: "definition" },
+      { text: "Founders of Ethereum included Gavin Wood.", kind: "media" }, { text: "Follow.", kind: "outro" }] };
+    let defLine = "";
+    for (const name of ["Ethereum", "ethereum", "Eth", "ETH x", "Ether", "Ethereum (crypto)", "Ethereum network", "Ethereum blockchain"]) {   // a name whose lead-in is "Simply put" or "Put plainly"
+      const e = JSON.parse(JSON.stringify(eth)); e.topicTitle = e.title = name; H.dramatize(e);
+      if (/^(Simply put|Put plainly),/.test(e.lines[1].text)) { defLine = e.lines[1].text; break; }
+    }
+    return {
+      news: [story("VIEW Fed unanimously raises rates; Treasury yields pull back"), story("Here's the inflation breakdown for November 2026 — in one chart", "The consumer price index declined in November on the back of lower gasoline prices."),
+        story("Nasdaq, Dow, S&P 500 Futures Extend Selloff Despite Cooler Inflation, Nvidia-Led Tech Rout Deepens — Trump Slams Fed's 'INSANE' Rate Policy"), story("View from the top: CEOs see a slowdown ahead")],
+      thread: ST.headlineThread(["'Overnight, you're a felon.' Federal hemp ban upends small businesses.", "Meta looks to small businesses as it tries to make money on an AI agent.", "Small business owners call on Congress to cut spending."]).text,
+      tip: sc.lines[1].text, defLine,
+      local: ST.composeStory("Capital gains tax", "personal finance", ["A capital gains tax is the tax on profits realized on the sale of an asset.", "There is no tax on capital gains in ISKs; instead, the saver pays an annual standard low rate of tax.", "The most common capital gains are realized from the sale of stocks."]).lines.map((l) => l.text).join(" | "),
+      alias: ST.composeStory("Compound interest", "investing", ["Compound interest or anatocism is interest accumulated from a principal sum and previously accumulated interest.", "It is the result of reinvesting interest."]).lines[0].text,
+      advice: ["Health savings account", "Net worth", "Dollar cost averaging", "Gold as an investment", "529 plan"].map((t) => ST.adviceFor(t, "investing")[0]),
+      ask: H.dramatize({ title: "Payday loan", topicTitle: "Payday loan", kind: "custom", niche: "investing", lines: [{ text: "Payday loan, explained.", kind: "media" }, { text: "A payday loan is a short-term loan.", kind: "media" }, { text: "Follow.", kind: "outro" }] })?.lines?.find?.((l) => l.question)?.text || "",
+      said: [S.speakable("Blockchain.com among first exchanges."), S.speakable("Under § 529"), S.speakable("The U.S. economy grew 2.1%."), S.speakable("Down 3.0% today, 10.05% this year, $1.0 billion.")],
+    };
+  });
+  t.ok(v68.news[0] === "Fed unanimously raises rates; Treasury yields pull back." && /^Here's the inflation breakdown for November 2026\. The consumer price index declined/.test(v68.news[1]) && !/chart/.test(v68.news[1])
+    && /Tech Rout Deepens\.$/.test(v68.news[2]) && /^View from the top/.test(v68.news[3]),
+    "news: a wire label (VIEW) goes, \"in one chart\" goes and the summary says what changed, two stories in one headline become the first", JSON.stringify(v68.news));
+  t.ok(/^The thread today: small business\./.test(v68.thread), "small-business stories close on a small-business thought, not big tech", v68.thread);
+  t.ok(v68.tip === "Your next step: start early. Even small amounts have more years to grow." || /^[^:]+: [^:]+$/.test(v68.tip), "a tip with its own colon doesn't read as two labels", v68.tip);
+  t.ok(!v68.defLine || /^(Simply put|Put plainly), Ethereum is/.test(v68.defLine), "a name keeps its capital after \"Simply put\"", v68.defLine);
+  t.ok(!/ISK/.test(v68.local) && /^Compound interest is interest/.test(v68.alias), "a Swedish rule (ISK) stays out of a general video; a rare second name (\"or anatocism\") is dropped", JSON.stringify([v68.local, v68.alias]));
+  t.ok(/HSA/.test(v68.advice[0]) && /what you own and what you owe/.test(v68.advice[1]) && /automate/.test(v68.advice[2]) && /Gold pays no interest/.test(v68.advice[3]) && /state gives a tax break/.test(v68.advice[4]),
+    "the tip fits the subject (HSA, net worth, dollar cost averaging, gold, 529), not \"check the fees\" or \"automatic transfer to savings\"", JSON.stringify(v68.advice));
+  t.ok(v68.said[0] === "Blockchain dot com among first exchanges." && v68.said[1] === "Under section 529" && v68.said[2] === "The U.S. economy grew 2.1 percent." && v68.said[3] === "Down 3 percent today, 10.05 percent this year, 1.0 billion dollars.",
+    "a web address is said with its \"dot\", \"§\" is \"section\", and \"3.0%\" is \"3 percent\"", JSON.stringify(v68.said));
   await page.context().close();
 }

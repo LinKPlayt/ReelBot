@@ -1,9 +1,15 @@
 // The app's version and its update notes, shown once in a "What's new" window after each update.
 // When you deploy: bump APP_VERSION, add an entry at the top of UPDATES, and set the same number in
 // sw.js (VERSION = "reelbot-v<APP_VERSION>"). A test checks the two match.
-export const APP_VERSION = 67;
+export const APP_VERSION = 68;
 
 export const UPDATES = [
+  { version: 68, title: "Fixes from today's news and topics", items: [
+    "News reads cleaner: wire labels like \u201cVIEW\u201d are dropped, \u201c\u2014 in one chart\u201d is replaced by what the chart showed, and a headline that crams in two stories keeps the first.",
+    "Small-business news ends on a thought about small businesses, not big tech.",
+    "\u201cYour topic\u201d videos: tips that fit the subject (health savings accounts, 529 plans, net worth, dollar cost averaging, gold), no foreign-only rules (Sweden's ISK) in a general video, no legal citations read out, and names keep their capital (\u201cSimply put, Ethereum is\u2026\u201d).",
+    "The voice says \u201cBlockchain dot com\u201d, \u201csection 529\u201d and \u201cdown 3 percent\u201d (not \u201cthree point zero\u201d).",
+  ] },
   { version: 67, title: "More variety on screen, closings that fit the news", items: [
     "The drawings change from scene to scene: the small pictures beside the main one no longer repeat the last scene's (the same rising chart in every corner), so a video looks less like one picture.",
     "A news video's closing thought fits its stories: a buyers' market, rising rents and gig-work rules each get their own instead of the same line about mortgage rates.",

@@ -27,6 +27,11 @@ export const TOPIC_ADVICE = [
   [/dividend/i, ["Don't chase the highest yield; check that the company can keep paying it.", "Reinvesting dividends automatically lets them compound over time."]],
   // Specific subjects before the general ones below (a stock split isn't "check the fees", a HELOC isn't an investment).
   [/social security/i, ["Check your Social Security statement once a year to make sure your earnings record is right.", "The age you start claiming changes your monthly check for life, so compare the options before you decide."]],
+  [/health savings|\bhsas?\b|flexible spending|\bfsas?\b/i, ["Check that your health plan is a high-deductible plan that qualifies for an HSA before you open one.", "Keep your medical receipts; the account can repay qualified costs tax-free, even years later."]],
+  [/\b529\b|education savings|college savings/i, ["Check whether your state gives a tax break for putting money into its own plan.", "Use the money for qualified education costs; other withdrawals can owe tax and a 10% penalty on the earnings."]],
+  [/net worth/i, ["Add up what you own and what you owe once a year; the trend matters more than any one number.", "Paying down high-interest debt raises your net worth as surely as saving does."]],
+  [/dollar[- ]cost|regular investing|automatic investing/i, ["Pick an amount you can keep up and automate it, so you buy on schedule whatever the market does.", "Use low-cost funds with no fee per purchase, so small regular buys aren't eaten by charges."]],
+  [/\bgold\b|precious metals?|\bsilver\b|bullion/i, ["Gold pays no interest or dividends, so keep it a small part of a wider mix.", "Compare dealer markups and storage costs before you buy coins or bars; a gold fund can cost less."]],
   [/^short$|\bshort[- ]?sell|\bshort sales?\b|\bshorting\b/i, ["A short sale can lose more than you put in, because there's no limit to how high a price can rise.", "If you ever short a stock, decide in advance the price at which you'll get out."]],
   [/day trad|speculat|swing trad|options? trad/i, ["Treat it as speculation: only trade money you can afford to lose, and track every result honestly.", "Write down your rules for getting in and out before you place a trade, and stick to them."]],
   [/venture capital|private equity|start-?ups?\b|angel invest/i, ["Startup investments can take years to pay off and many fail, so only use money you won't need for a long time.", "Spread small amounts across several companies rather than betting on one."]],
@@ -130,7 +135,7 @@ function mentions(text, topic) {
   return [last, first].some((x) => x && x.length >= 5 && new RegExp("\\b" + x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:s|es|'s)?\\b", "i").test(text));
 }
 // Facts that only apply somewhere specific (or to one company) don't belong in a general explainer.
-const LOCAL = /\b(CIBIL|India|Indian|rupees?|Aadhaar|Pakistan|Nigeria|Kenya|Philippines|Bangladesh|Sri Lanka|Malaysia|Brazil|Russia|Turkey|Iran|Indonesia|Vietnam|Thailand|Poland|Sweden|Norway|Denmark|Finland|Austria|Belgium|Netherlands|Dutch|Swiss|Switzerland|Israel|Egypt|South Africa|Hong Kong|Singapore|New Zealand|Ireland|Scotland|Wales|Quebec|Ontario|New Jersey|Texas|Florida|Ohio|Utah|Australia|Australian|HECS|Canada|Canadian|Germany|German|France|French|Japan|Japanese|Italy|Italian|Spain|Spanish|Mexico|Mexican|Korea|Korean|Saudi|Argentina|Chile|Colombia|Peru|England|English law|Northern Ireland)\b/;
+const LOCAL = /\b(CIBIL|India|Indian|rupees?|Aadhaar|Pakistan|Nigeria|Kenya|Philippines|Bangladesh|Sri Lanka|Malaysia|Brazil|Russia|Turkey|Iran|Indonesia|Vietnam|Thailand|Poland|Sweden|Norway|Denmark|Finland|Austria|Belgium|Netherlands|Dutch|Swiss|Switzerland|Israel|Egypt|South Africa|Hong Kong|Singapore|New Zealand|Ireland|Scotland|Wales|Quebec|Ontario|New Jersey|Texas|Florida|Ohio|Utah|Australia|Australian|HECS|Canada|Canadian|Germany|German|France|French|Japan|Japanese|Italy|Italian|Spain|Spanish|Mexico|Mexican|Korea|Korean|Saudi|Argentina|Chile|Colombia|Peru|England|English law|Northern Ireland|ISKs?|ISAs?|TFSAs?|RRSPs?|[Ss]uperannuation|KiwiSaver)\b/;
 // A Wikipedia section named after a place ("Student loan — Australia") is local detail too.
 const localSection = (source, topic) => { const m = /\s—\s(.+)$/.exec(source || ""); return Boolean(m && (LOCAL.test(m[1]) || /^(United Kingdom|UK|China|Europe|European Union|Asia|Africa|By country|Other countries|International)$/i.test(m[1])) && !LOCAL.test(topic)); };
 const JARGON = /\b(depository institutions?|uncollateralized|numerical expression|herein|thereof|hereinafter|pursuant|consideration in the form|can also be described as|is defined (in|by|under) (section|subsection|article)|subsection|\bibid\b|et al|jurisdictions?|aforementioned|vis-à-vis|inter alia|de facto|de jure)\b/i;
@@ -243,9 +248,12 @@ const SOFT = /^(The|A|An|It|Its|They|Their|This|These|Many|Most|Some|In|On|At|Wh
 // subsection 401 of the U.S. Internal Revenue Code.") that made the 401(k)'s definition read as legalese.
 function tidy(text, topic) {
   if (!text) return text;
-  let t = text.replace(/,\s+as (?:defined|described|set out|specified|provided) (?:in|by|under) [^,;]*(?=\.$)/i, "");
+  let t = text.replace(/,\s+as (?:defined|described|set out|specified|provided) (?:in|by|under) [^,;]*(?=\.$)/i, "")
+    .replace(/\s*(?:[—–]|,|\()\s*\d+\s+U\.\s?S\.\s?C\.\s*§+\s*[\w.()-]+\)?(?=[.,;]|$)/g, "");   // "—26 U.S.C. § 529": a citation, not something to say
   const m = t.match(/^((?:(?:In the United States|In the US|In the U\.S\.), )?(?:An?|The)\s+[^,]{2,60}?), (is|are|was|were)\b/i);
   if (m && topicRe(topic).test(m[1])) t = t.replace(m[0], `${m[1]} ${m[2]}`);
+  // A rare second name right after the subject: "Compound interest or anatocism is…" -> "Compound interest is…".
+  t = t.replace(/^((?:An?|The)\s+)?([^,]{2,40}?) or ([a-z][\w-]{3,24}) (is|are)\b/, (all, art, subj, alt, verb) => (topicRe(topic).test(subj) ? `${art || ""}${subj} ${verb}` : all));
   return t;
 }
 const withLead = (role, text) => (LEADS[role] ? `${LEADS[role]} ${role !== "takeaway" && SOFT.test(text) ? text[0].toLowerCase() + text.slice(1) : text}` : text);
@@ -458,6 +466,8 @@ const THEMES = [
   ["trade", /\b(tariffs?|trade war|trade deal|exports?|imports?)\b/i, () => "Tariffs can push up prices on everyday goods."],
   ["crypto", /\b(bitcoin|crypto\w*|ethereum|stablecoins?|blockchain|token)\b/i, () => "Crypto can swing hard both ways, so only risk what you can afford to lose."],
   ["gold and oil", /\b(gold|oil|crude|commodit\w+)\b/i, () => "Commodity prices feed into what you pay for fuel and everyday goods."],
+  ["small business", /\b(small[- ]business(?:es)?|business owners?|entrepreneurs?|startups?|self-employed)\b/i,
+    () => "Rules and costs can change fast for a small business, so working for yourself calls for a bigger cash cushion."],
   ["the stock market", /\b(earnings|stocks?|shares|nasdaq|s&p|dow|wall street|rally|sell-?off|futures|ipo)\b/i, () => "Headlines move markets daily, but long term investors win by staying the course."],
   ["AI and tech", /\b(ai|artificial intelligence|nvidia|chips?|tech)\b/i, () => "Big tech now drives a large share of the market, so it moves most index funds too."],
 ];

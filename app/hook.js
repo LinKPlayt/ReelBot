@@ -77,7 +77,8 @@ const QUESTIONS = [
   [/dividend/i, "Do you own any dividend stocks? Tell me in the comments."],
   [/retire|401|ira\b|roth|pension/i, "How old do you want to be when you retire? Tell me in the comments."],
   [/student loan/i, "Are you paying off student loans right now? Tell me in the comments."],
-  [/credit card|debt/i, "What's your plan for paying off debt? Tell me in the comments."],
+  [/\b529\b|college savings|education savings/i, "Are you saving for someone's education? Tell me in the comments."],
+  [/credit card|debt|\bloans?\b|payday|borrow/i, "What's your plan for paying off debt? Tell me in the comments."],
   [/freelanc|side hustle|gig/i, "Do you have a side hustle yet? Tell me what it is in the comments."],
 ];
 const NICHE_QUESTIONS = {
@@ -238,7 +239,9 @@ export function dramatize(script, opts = {}) {
     if (l.kind !== "media" || l.payoff) continue;
     if (/^Why it matters:/i.test(l.text)) l.text = relead(l.text, "Here's why it matters:");
     else if (/^The catch:/i.test(l.text)) l.text = relead(l.text, "But here's the catch:");
-    else if (/^The takeaway:/i.test(l.text)) { const b = body(l.text); l.text = say.tip + " " + (/^[A-Z][a-z]/.test(b) && !/^I\b/.test(b) ? b[0].toLowerCase() + b.slice(1) : b); l.tip = true; l.payoff = l.payoff || !lines.some((x) => x.payoff); }
+    else if (/^The takeaway:/i.test(l.text)) {
+      // A tip with a colon of its own ("Start early: even small amounts…") reads as two labels after the lead-in.
+      const b = body(l.text).replace(/^([^:.;]{3,30}):\s+(\w)/, (_, a, c) => `${a}. ${c.toUpperCase()}`); l.text = say.tip + " " + (/^[A-Z][a-z]/.test(b) && !/^I\b/.test(b) ? b[0].toLowerCase() + b.slice(1) : b); l.tip = true; l.payoff = l.payoff || !lines.some((x) => x.payoff); }
   }
   // 2b. Plain spoken English for every line of the story (lines you edit yourself aren't touched).
   const topicName = clean(script.topicTitle || script.title);
@@ -250,7 +253,10 @@ export function dramatize(script, opts = {}) {
   // The definition is said the way a person would explain it.
   const def = lines.find((l, i) => i > 0 && i <= 2 && l.kind === "media" && (l.role === "definition" || new RegExp("^(?:an?|the)?\\s*" + topicName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?\\s+(?:is|are)\\s+(?:an?|the)\\b", "i").test(l.text)));
   if (say.define && def && def.text.split(/\s+/).length <= 24 && !/^(Simply put|Put plainly)/.test(def.text) && !/^[A-Z]{2}|^[A-Z][a-z]+ [A-Z]/.test(def.text) && !script.person) {
-    def.claim = def.claim || def.text; def.text = say.define + " " + def.text[0].toLowerCase() + def.text.slice(1);
+    // A name keeps its capital ("Simply put, Ethereum is…"): the first word is a name when the script writes it
+    // with a capital mid-sentence too ("founders of Ethereum").
+    const first = def.text.match(/^[A-Za-z][\w'-]*/)?.[0] || "", name = first && new RegExp(`[a-z,]\\s+${first}\\b`).test(lines.map((x) => x.text).join(" "));
+    def.claim = def.claim || def.text; def.text = say.define + " " + (name ? def.text : def.text[0].toLowerCase() + def.text.slice(1));
   }
   // The optional lines (bottom line, comment question) only go in if the video still fits its length:
   // about 2.5 spoken words a second, less a little for the pauses between lines.

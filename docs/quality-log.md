@@ -10,6 +10,47 @@ before and after on the same inputs, and add tests so it can't come back.
 
 ---
 
+## v68 · Scripts + narration · Bugs found in today's news and "Your topic" output
+
+**How it was found.** Today's headline snapshot (generated 2026-12-11) written into news and market scripts, and
+22 "Your topic" subjects researched live. Every fault below was in real output; each fix was checked on the same
+input.
+
+### News (`app/newswriter.js`, `app/story.js`)
+
+| Found | Fixed |
+|---|---|
+| "**VIEW** Fed unanimously raises rates; …" (a Reuters slug in capitals) | Wire slugs in capitals (VIEW, FACTBOX, UPDATE 2, ANALYSIS, …) are dropped; "View from the top…" in normal case is kept |
+| "Here's the inflation breakdown for November 2026 **— in one chart**" (a chart the reel doesn't show) | "— in one chart" is a trailing teaser; the summary's fact follows: "…November 2026. The consumer price index declined in November…" |
+| "…Nvidia-Led Tech Rout Deepens **— Trump Slams Fed's 'INSANE' Rate Policy**" (two stories, 24 words) | A headline over 20 words with a dash between two stories keeps the first |
+| Side-hustle news about small businesses closed on "big tech… moves most index funds" (one story said "AI") | A "small business" theme; that video now says "The thread today: small business…" |
+
+### "Your topic" (`app/story.js`, `app/hook.js`)
+
+| Found | Fixed |
+|---|---|
+| Capital gains tax: "there's no tax on capital gains in **ISKs**" (a Swedish account) | ISK, ISA, TFSA, RRSP, superannuation and KiwiSaver count as local, like country names |
+| "Your next step: start early**:** even small amounts…" | A tip's own colon becomes a full stop after the lead-in |
+| "Simply put, **ethereum** is…" | The first word keeps its capital when the script writes it with one mid-sentence ("founders of Ethereum") |
+| "Compound interest **or anatocism** is…" | A one-word second name between the subject and "is" is dropped |
+| 529 plan: "…Internal Revenue Code**—26 U.S.C. § 529**." | U.S.C. citations are removed; "§" is said "section" |
+| Generic tips: HSA "set up one automatic transfer to savings"; net worth, dollar cost averaging, gold "check the fees" | Tips of their own for HSAs/FSAs, 529 plans, net worth, dollar cost averaging and gold |
+| Payday loan asked "Do you invest in this already?" | Loans and borrowing ask about paying off debt; 529 plans ask about saving for education |
+
+### Narration (`app/script.js`)
+
+- "Blockchain.com": phonemes "blˈɑkʧAŋkˈɑm" (no "dot"), now "Blockchain dot com".
+- "down 3.0%": "three point zero percent", now "down 3 percent" in speech; the screen still shows 3.0%.
+
+**Checked and not changed.** Run-together names are already split by the phonemizer: "VanEck" → "vˈæn ˈɛk",
+"AmericanFortress" → "əmˈɛɹɪkən fˈɔɹtɹəs", "BlackRock" → "blˈæk ɹˈɑk", "OpenAI" → "ˈOpən ˌAˈI". The "van act" in
+queue item 3 was Whisper's hearing, not the voice.
+
+**Tests.** `tests/web/logic.mjs`, "news and topic scripts checked against today's output (v68)": one check per
+fault above.
+
+---
+
 ## v67 · Visuals + scripts · Drawings that change from scene to scene, closings that fit the news
 
 ### Visuals: the side pictures don't repeat (`app/illustrator.js` `pickMotifs`; `app/make.js`, `app/main.js`)
@@ -1133,7 +1174,7 @@ Found on the live feed right after release and added: a trailing fragment that p
    - (Done, v66) Hedge fund opened on the wrong subject ("Hedge fund replication is…").
    - (Done, v66) Day trading's definition was cut short ("…speculation in securities in.").
    - Worked examples are read out of context (Dollar cost averaging).
-   - Local rules without a country name (Sweden's ISK) aren't caught.
+   - (Done, v68) Local rules without a country name (Sweden's ISK) weren't caught.
    - Encyclopedia register remains ("is composed of several layers").
 9. **"Your topic" jargon.** Formal words are now plain (v55), but technical terms remain ("distribution",
    "securitization"); explaining a term needs a source sentence that does.
